@@ -1,0 +1,169 @@
+# ==============================================================================
+# 1. GEOMETRY
+# ==============================================================================
+/gate/geometry/setMaterialDatabase GateMaterials.db
+
+# --- World ---
+/gate/world/geometry/setXLength 100.0 cm
+/gate/world/geometry/setYLength 100.0 cm
+/gate/world/geometry/setZLength 100.0 cm
+/gate/world/setMaterial Air
+
+/gate/physics/addProcess Compton
+/gate/physics/processes/Compton/setModel PenelopeModel
+/gate/physics/addProcess PhotoElectric
+/gate/physics/processes/PhotoElectric/setModel PenelopeModel
+/gate/physics/addProcess RayleighScattering
+/gate/physics/processes/RayleighScattering/setModel PenelopeModel
+/gate/physics/addProcess Bremsstrahlung e-
+/gate/physics/processes/Bremsstrahlung/setModel PenelopeModel e-
+/gate/physics/processList Enabled
+/gate/physics/processList Initialized
+
+
+# --- Aluminium Shield (3 mm thick) ---
+/gate/world/daughters/name shield
+/gate/world/daughters/insert box
+/gate/shield/geometry/setXLength 30.0 cm
+/gate/shield/geometry/setYLength 30.0 cm
+/gate/shield/geometry/setZLength 3.0 mm
+/gate/shield/placement/setTranslation 0.0 0.0 40 cm
+/gate/shield/setMaterial Aluminium
+/gate/shield/vis/setColor grey
+/gate/shield/vis/forceSolid
+
+# --- Target 1: Organic / Plastic (Compton Dominant) ---
+/gate/world/daughters/name target_lowZ
+/gate/world/daughters/insert box
+/gate/target_lowZ/geometry/setXLength 5.0 cm
+/gate/target_lowZ/geometry/setYLength 5.0 cm
+/gate/target_lowZ/geometry/setZLength 5.0 cm
+/gate/target_lowZ/placement/setTranslation -6.0 0.0 45 cm
+/gate/target_lowZ/setMaterial PMMA
+/gate/target_lowZ/vis/setColor blue
+/gate/target_lowZ/vis/forceSolid
+
+# --- Target 2: Dense Metal (High Scattering / Attenuation) ---
+/gate/world/daughters/name target_highZ
+/gate/world/daughters/insert box
+/gate/target_highZ/geometry/setXLength 5.0 cm
+/gate/target_highZ/geometry/setYLength 5.0 cm
+/gate/target_highZ/geometry/setZLength 5.0 cm
+/gate/target_highZ/placement/setTranslation 6.0 0.0 45 cm
+/gate/target_highZ/setMaterial Tungsten
+/gate/target_highZ/vis/setColor red
+/gate/target_highZ/vis/forceSolid
+
+/gate/world/daughters/name                 Detector
+/gate/world/daughters/insert                 box
+/gate/Detector/geometry/setXLength              30 cm
+/gate/Detector/geometry/setYLength            30 cm
+/gate/Detector/geometry/setZLength           0.3 cm
+/gate/Detector/setMaterial          Water
+/gate/Detector/placement/setTranslation     30 0 26 cm
+
+/gate/world/daughters/name                 Detector2
+/gate/world/daughters/insert                 box
+/gate/Detector2/geometry/setXLength              30 cm
+/gate/Detector2/geometry/setYLength            30 cm
+/gate/Detector2/geometry/setZLength           0.3 cm
+/gate/Detector2/setMaterial          Water
+/gate/Detector2/placement/setTranslation     -30 0 26 cm
+
+
+/gate/world/daughters/name source_volume
+/gate/world/daughters/insert cylinder
+/gate/source_volume/geometry/setRmin 0. mm
+/gate/source_volume/geometry/setRmax 1 mm
+/gate/source_volume/geometry/setHeight 1 mm
+/gate/source_volume/placement/setTranslation 0 0 0 cm
+/gate/source_volume/setMaterial Air
+/gate/source_volume/vis/forceWireframe
+/gate/source_volume/vis/setColor blue
+/gate/source_volume/moves/insert genericMove
+/gate/source_volume/genericMove/setPlacementsFilename mov_data_base_32.placements
+# ==============================================================================
+# 2. PHYSICS LIST
+# ==============================================================================
+
+
+
+
+# ==============================================================================
+# 3. ACTORS / DETECTORS (Record Compton Interactions)
+# ==============================================================================
+# Actor to track energy deposit and scatter hits in Target 1
+
+/gate/actor/addActor PhaseSpaceActor     statActor
+/gate/actor/statActor/attachTo                   Detector
+/gate/actor/statActor/addFilter particleFilter
+/gate/actor/statActor/particleFilter/addParticle gamma
+/gate/actor/statActor/save                       output.root
+
+/gate/actor/addActor PhaseSpaceActor     statActor2
+/gate/actor/statActor2/attachTo                   Detector2
+/gate/actor/statActor2/addFilter particleFilter
+/gate/actor/statActor2/particleFilter/addParticle gamma        
+/gate/actor/statActor2/save                       output2.root
+
+# --- ROOT Output Configuration ---
+#/gate/output/root/enable
+#/gate/output/root/setFileName             output_photons
+#/gate/output/root/setRootHitFlag         1
+
+# CRITICAL: Enables string volume names (e.g., "DETECTOR") in ROOT output
+#/gate/output/root/setRootVolumeNameFlag  1
+
+
+
+
+
+
+
+
+# ==============================================================================
+# 4. INITIALIZATION
+# ==============================================================================
+/gate/run/initialize
+
+
+# ==============================================================================
+# 5. SOURCE DEFINITION (Pencil Beam placeholder)
+# ==============================================================================
+# Add your custom pencil beam GPS / GATE source commands here.
+# Example beam direction along +Z: (0, 0, 1) positioned at z = -20.0 cm
+/gate/source/addSource xraygun gps
+/gate/source/xraygun/gps/particle gamma
+/gate/source/xraygun/gps/energytype UserSpectrum
+/gate/source/xraygun/gps/setSpectrumFile spectrum_Ce_80kVp.txt #spec_120keV
+/gate/source/xraygun/setActivity 1000000 becquerel
+/gate/source/xraygun/gps/type Plane
+/gate/source/xraygun/gps/shape Circle
+/gate/source/xraygun/gps/radius 0.006 um
+/gate/source/xraygun/gps/mintheta 179.6 deg
+/gate/source/xraygun/gps/maxtheta 180 deg
+/gate/source/xraygun/gps/centre 0 0 0 cm
+/gate/source/xraygun/gps/angtype iso
+/gate/source/xraygun/attachTo source_volume
+
+#/vis/open OGL
+#/vis/viewer/set/viewpointThetaPhi 60 30
+#/vis/viewer/zoom 3
+#/vis/drawVolume  
+#/vis/scene/add/trajectories smooth
+#/vis/scene/endOfEventAction accumulate
+#/vis/scene/endOfRunAction accumulate
+#/vis/modeling/trajectories/create/drawByParticleID
+#/vis/filtering/trajectories/create/particleFilter MyFilter
+#/vis/filtering/trajectories/MyFilter/add gamma
+# 4. Color code the paths by particle type
+# Gamma/Photons = Green, Electrons = Red, Neutrons = Yellow
+#/vis/modeling/trajectories/drawByParticleID-0/set gamma green
+# ==============================================================================
+# 6. APPLICATION TIME / ACQUISITION
+# ==============================================================================
+/gate/application/setTimeSlice 1 s
+/gate/application/setTimeStart 0.0 s
+/gate/application/setTimeStop  1024 s
+/gate/application/start
+
